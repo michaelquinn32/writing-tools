@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Install Vale styles for a project that vendors writing-tools as a submodule.
+#
+# Run from the consuming project's root, where its .vale.ini lives. The script
+# downloads the third-party packages that .vale.ini pins, then copies the shared
+# house style and vocabulary from writing-tools into the project's StylesPath.
+#
+# It copies instead of symlinking because Vale 3.15 does not load a style
+# directory through a symlink. The copies are generated; consumers gitignore them.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+styles="${1:-styles}"
+
+vale sync
+mkdir -p "$styles/config/vocabularies"
+rm -rf "$styles/Blog" "$styles/config/vocabularies/Blog"
+cp -R "$here/styles/Blog" "$styles/Blog"
+cp -R "$here/styles/config/vocabularies/Blog" "$styles/config/vocabularies/Blog"
+echo "Copied the shared Blog style and vocabulary from $here into $styles."
