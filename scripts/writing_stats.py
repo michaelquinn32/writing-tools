@@ -534,7 +534,7 @@ def analyze(source: str, args: argparse.Namespace) -> dict:
         prompts["flat_paragraph_sizes"].append({
             "line": paragraphs[a].line, "starts": _excerpt(paragraphs[a].text),
             "paragraphs": b - a, "words": sizes[a:b], "cv": round(_cv(sizes[a:b]), 2),
-            "consider": "merge closely related paragraphs or set one point apart as a short paragraph",
+            "consider": "check each paragraph has one main idea; merge paragraphs that share one, or give a separate idea its own short paragraph",
         })
 
     structures = {k: labels.count(k) for k in STRUCTURES}

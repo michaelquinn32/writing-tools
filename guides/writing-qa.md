@@ -97,7 +97,8 @@ paragraph CV, contractions or questions shows where the draft is flatter or stif
 the published voice.
 
 Treat each prompt as a real candidate for revision. Consolidate related sentences into a
-longer one or break one out for impact; merge related paragraphs or set one point apart.
+longer one or break one out for impact. Paragraph size follows the main idea: merge
+paragraphs that develop one idea, and give a separate idea its own short paragraph.
 Let the new shape follow the relations between the ideas. Structure and opener labels
 come from lexical heuristics, not a parser, so read the passage rather than trusting the
 label. No metric establishes voice quality or AI authorship. The custom

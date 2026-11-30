@@ -33,7 +33,9 @@ Context separation is a review practice, not a claim of perfect isolation.
 1. Identify terms, assumed knowledge and explanations that an engineer would follow
    but the intended professional reader would not. Quote the trigger and explain
    the likely misunderstanding. Suggest the missing explanation or a plainer term.
-2. Check concrete-before-abstract development, paragraph focus, sentence rhythm,
+2. Check that each paragraph has one main idea a reader can name (Strunk's Rules 9
+   and 10 in the voice guide); flag a paragraph with none, or with two that compete.
+   Check concrete-before-abstract development, sentence rhythm,
     attribution and the practitioner's voice against the canonical guide.
    Read for sustained narrative and argument, not engineering-document skimmability.
    Check how paragraphs lead into one another and where a question, example or

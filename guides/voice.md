@@ -29,7 +29,7 @@ Michael writes as a practitioner talking to a reader about something he cares ab
 
 ### Paragraph-level patterns
 
-- **Give each paragraph a focus.** Let its length follow the thought; do not make every paragraph the same size or a self-contained claim and caveat.
+- **One main idea per paragraph.** Every paragraph develops one main idea, and the reader should be able to name it. Let the length follow that idea, so paragraphs differ in size because their ideas differ; do not make every paragraph the same size or a self-contained claim and caveat. See "Rhythm and variety" below.
 - **The pivot paragraph.** Michael often has a paragraph that begins with "But" or "And yet" that complicates the previous point. This is where his honesty about limitations lives. Example: "But the image is also misleading if you take it at face value."
 - **Attribution is woven in, not dropped.** He names people and their ideas inline: "Ethan Mollick at Wharton recently made the same observation" rather than bare citations.
 - **Lists are available when they help the reader.** Use bullets for steps, comparisons or points that benefit from being seen together, including parts of an argument. Keep the prose that develops and connects those points; do not replace it with a list by default.
@@ -101,6 +101,16 @@ his subjects only in outline, but that every word tell."[^strunk-13] Make each w
 earn its place, then choose the definite one: Rule 12 rejects "tame, colorless,
 hesitating, non-committal language."[^strunk-12]
 
+Paragraph length can vary only because each paragraph has one job. Strunk's Rule 9:
+"Make the paragraph the unit of composition: one paragraph to each topic." The point
+is "to aid the reader. The beginning of each paragraph is a signal to him that a new
+step in the development of the subject has been reached."[^strunk-9] Rule 10 adds
+that in "exposition and argument" the most useful paragraph puts its topic sentence
+"at or near the beginning", develops it, and ends by emphasizing it or stating "some
+important consequence."[^strunk-10] That is a default, not a straitjacket: a paragraph
+can build to its point or set up a later payoff, but its main idea must still be
+clear, and it should not end on "a digression, or with an unimportant detail."
+
 E. B. White applied the same balance to paragraphs. "Enormous blocks of print look
 formidable to readers, who are often reluctant to tackle them," he wrote, "But
 remember, too, that firing off many short paragraphs in quick succession can be
@@ -111,8 +121,9 @@ In practice:
 
 - **Widen narrow stretches.** When several sentences run the same length, consolidate
   related ones into a longer sentence that shows how the ideas connect, or break one
-  out short so it lands. Do the same with paragraphs: merge closely related points or
-  set one point apart.
+  out short so it lands. Paragraph length follows the main idea: merge two paragraphs
+  only when they develop one idea, and give a point its own short paragraph only when
+  it is its own idea. Never split or pad a paragraph to change its size.
 - **Vary the shape, not just the length.** Mix simple, compound and complex sentences,
   periodic sentences that hold the point to the end, questions that pivot, and
   semicolon pairs. Vary how sentences enter the thought; do not open sentence after
@@ -129,7 +140,9 @@ In practice:
 `writing-tools/scripts/writing_stats.py` measures these distributions against the
 author's published posts. See the [Writing QA guide](./writing-qa.md).
 
-[^strunk-14]: William Strunk Jr., *The Elements of Style* (Ithaca, NY: privately printed, 1918), Rule 14, "Avoid a succession of loose sentences." Public domain; Wikisource transcription, <https://en.wikisource.org/wiki/The_Elements_of_Style/Principles>, accessed 30 November 2026.
+[^strunk-9]: William Strunk Jr., *The Elements of Style* (Ithaca, NY: privately printed, 1918), Rule 9, "Make the paragraph the unit of composition: one paragraph to each topic." Public domain; Wikisource transcription, <https://en.wikisource.org/wiki/The_Elements_of_Style/Principles>, accessed 30 November 2026.
+[^strunk-10]: Strunk, *The Elements of Style* (1918), Rule 10, "As a rule, begin each paragraph with a topic sentence; end it in conformity with the beginning."
+[^strunk-14]: Strunk, *The Elements of Style* (1918), Rule 14, "Avoid a succession of loose sentences."
 [^strunk-13]: Strunk, *The Elements of Style* (1918), Rule 13, "Omit needless words."
 [^strunk-12]: Strunk, *The Elements of Style* (1918), Rule 12, "Put statements in positive form."
 [^strunk-15]: Strunk, *The Elements of Style* (1918), Rule 15, "Express co-ordinate ideas in similar form."
