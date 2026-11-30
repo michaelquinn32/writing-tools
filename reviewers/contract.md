@@ -1,13 +1,13 @@
-# Shared chapter-review contract
+# Shared review contract
 
-Review only. Do not edit the manuscript, source material or review records. Return
+Review only. Do not edit the draft, source material or review records. Return
 your result to the dispatcher, which owns persistence and author decisions.
 
 ## Inputs and boundaries
 
 The dispatcher supplies a run identifier, a frozen draft path, its SHA-256 hash,
 the original draft path and the context allowed for your assignment. Read the
-whole frozen chapter. Use its line numbers and quote short passages so findings
+whole frozen draft. Use its line numbers and quote short passages so findings
 survive later movement. Resolve source references relative to the original draft,
 not the snapshot directory.
 
@@ -22,7 +22,7 @@ is missing. No findings is a valid result, not a reason to invent criticism.
 ## Findings
 
 Before reporting a problem, inspect the surrounding passage. Confirm it is not
-already qualified or intentionally deferred. Cite the chapter requirement, style
+already qualified or intentionally deferred. Cite the requirement, style
 rule, source passage or counterexample that supports your concern. Distinguish:
 
 - `defect`: a demonstrated contradiction, unsupported inference or rule violation.
@@ -50,7 +50,7 @@ Use these priorities:
   or a privacy/rights problem that must be resolved before publication.
 - `substantive`: missing required content, defective reasoning or a central barrier
   to the intended reader's understanding.
-- `suggestion`: an optional improvement whose rejection leaves the chapter sound.
+- `suggestion`: an optional improvement whose rejection leaves the draft sound.
 
 An important unanswered factual question can block publication without being a
 demonstrated falsehood. Keep its kind as `verification_needed`. State what would
@@ -78,12 +78,12 @@ Return one JSON object, without Markdown fences or a preamble:
       "priority": "substantive",
       "line_start": 1,
       "line_end": 1,
-      "passage": "short exact quotation from the frozen chapter",
+      "passage": "short exact quotation from the frozen draft",
       "title": "specific concern",
       "problem": "what is wrong and under which condition",
       "reader_impact": "why this matters",
       "basis": "requirement or rule location, source passage or counterexample",
-      "proposed_action": "a targeted action, not a replacement chapter",
+      "proposed_action": "a targeted action, not a replacement draft",
       "author_decision": "the choice or missing information needed from the author"
     }
   ],
@@ -94,9 +94,9 @@ Return one JSON object, without Markdown fences or a preamble:
 
 Allowed status values: `complete`, `partial`, `failed`. Use `partial` when work or
 source checks remain unfinished; use `failed` when the core assignment could not
-run. Status describes completion of the inspection, not whether the chapter passed.
+run. Status describes completion of the inspection, not whether the draft passed.
 Return empty arrays when appropriate. A missing section can anchor to the nearest
-relevant passage or the chapter heading; explain the absence in the finding.
+relevant passage or the draft's title or heading; explain the absence in the finding.
 
 Each reviewer defines its own coverage entries. Account for every required item
 even when there are no findings. Never label an unperformed check as passed.

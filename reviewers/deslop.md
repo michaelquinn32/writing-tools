@@ -47,7 +47,7 @@ and [edit-fidelity checks](https://github.com/bdouble/anti-slop/blob/9673a17dd35
 - Before flagging a contrast, identify the misconception or distinction it addresses.
   Check whether deleting either half loses that explanation. Do not assume what the
   reader believes; support that inference from the text or audience brief. Keep
-  useful contrasts without a one-per-chapter quota.
+  useful contrasts without a one-per-draft quota.
 - When validating suggested wording, compare facts in both directions. Identify
   added or lost names, numbers, dates, quotations, uncertainty and scope. A cleaner
   sentence that changes a claim is not an acceptable style fix. Never invent a

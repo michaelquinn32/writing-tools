@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Copy the shared OpenCode registration into a project's opencode.jsonc.
+
+Run from the consuming project's root. Replaces the `agents` and `commands`
+entries that writing-tools/opencode/shared.json defines, adds its `instructions`
+entries and removes retired IDs listed below. Every other setting in the project's
+file is left alone. The project file must be plain JSON (no comments).
+
+    writing-tools/scripts/opencode-sync           # write
+    writing-tools/scripts/opencode-sync --check   # exit 1 if out of date
+"""
+import json
+import pathlib
+import sys
+
+RETIRED = {
+    "agents": ["book-requirements-reviewer", "book-evidence-reviewer", "book-style-reviewer"],
+    "commands": ["review-chapter"],
+}
+
+shared_path = pathlib.Path(__file__).resolve().parent.parent / "opencode" / "shared.json"
+target = pathlib.Path("opencode.jsonc")
+shared = json.loads(shared_path.read_text())
+current = json.loads(target.read_text()) if target.exists() else {"$schema": "https://opencode.ai/config.json"}
+
+updated = json.loads(json.dumps(current))
+for key in ("agents", "commands"):
+    section = updated.setdefault(key, {})
+    for old in RETIRED[key]:
+        section.pop(old, None)
+    section.update(shared[key])
+instructions = updated.setdefault("instructions", [])
+for item in shared["instructions"]:
+    if item not in instructions:
+        instructions.append(item)
+
+if updated == current:
+    print("opencode.jsonc matches writing-tools/opencode/shared.json")
+    sys.exit(0)
+if "--check" in sys.argv:
+    print("opencode.jsonc is out of date; run writing-tools/scripts/opencode-sync")
+    sys.exit(1)
+target.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + "\n")
+print("Updated opencode.jsonc from writing-tools/opencode/shared.json")

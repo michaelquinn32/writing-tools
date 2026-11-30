@@ -8,22 +8,26 @@ Change the tooling here, then update the submodule pointer in each consumer.
 
 | Path | What it is |
 | --- | --- |
-| `reviewers/` | The three read-only reviewer briefs (requirements and argument, evidence and provenance, style and reader), their shared result contract, the Deslop assignments and the dispatch procedure. |
-| `guides/writing-workflow.md` | The writing and review procedure for blog drafts. |
-| `styles/Blog/` | The custom Vale style (`AvgSentenceLength`). |
-| `styles/config/vocabularies/Blog/` | The shared spelling accept-list. |
+| `guides/voice.md` | The canonical voice guide for all three projects. |
+| `guides/writing-workflow.md` | How to prepare, draft and hand off a piece of writing. |
+| `guides/writing-qa.md` | Vale and the stats script: what they check and how to read them. |
+| `reviewers/` | The single review procedure: three read-only reviewer briefs, their result contract, the Deslop assignments and `dispatch.md`. |
+| `opencode/shared.json` | The OpenCode registration for the reviewers, `/review-writing` and the voice guide. |
+| `styles/Blog/`, `styles/config/vocabularies/Blog/` | The custom Vale style and the shared spelling accept-list. |
 | `scripts/vale-sync` | Downloads the pinned Vale packages and copies the shared style and vocabulary into the consumer. |
-| `scripts/writing_stats.py` | Offline sentence-length and readability statistics. Python standard library only. |
+| `scripts/opencode-sync` | Writes `opencode/shared.json` into the consumer's `opencode.jsonc`; `--check` reports drift. |
+| `scripts/writing_stats.py` | Sentence, paragraph and vocabulary statistics, with prompts for flat runs and long paragraphs. Standard library only. |
+| `tests/` | `python3 -m unittest discover -s tests` |
 
 ## What stays in each consumer
 
-- `AGENTS.md`. The voice guide stays in the blog's `AGENTS.md`; the book and the
-  consulting offers read it through their `blog/` submodule. Project audience,
-  requirements and house rules stay in each project's own `AGENTS.md`.
+- `AGENTS.md`: the project's format, audience, publishing rules and a "Writing review"
+  section that supplies the reader, requirements, sources and extra checks to
+  `reviewers/dispatch.md`. It points to the voice guide here instead of restating it.
 - `.vale.ini`, which pins Vale packages by release URL and names the vocabularies.
 - Project-only vocabularies, such as `Book` and `Offers`.
-- `mise.toml` tasks, which call the scripts here.
-- Agent registration, such as the book's `opencode.jsonc`.
+- `mise.toml` tasks (`vale-sync`, `opencode-sync`, `lint-prose`, `lint-prose-json`,
+  `stats`), which call the scripts here.
 
 ## Use in a consumer
 
@@ -31,6 +35,7 @@ Change the tooling here, then update the submodule pointer in each consumer.
 git submodule add https://github.com/michaelquinn32/writing-tools.git writing-tools
 git submodule update --init      # after a fresh clone
 mise run vale-sync              # runs writing-tools/scripts/vale-sync
+mise run opencode-sync          # runs writing-tools/scripts/opencode-sync
 ```
 
 A consumer's `.gitignore` treats everything under `styles/` as generated, except

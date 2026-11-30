@@ -1,72 +1,70 @@
-# Chapter reviewers
+# Reviewers
 
-Three read-only OpenCode subagents review one chapter from separate perspectives.
-Their definitions live in the writing-tools repository. A consuming project vendors
-it as the `writing-tools/` submodule, and that project's `opencode.jsonc` loads them
-with file references. No global installation or copied agent files are needed.
+One review procedure serves the blog, the book and the consulting offers. Three
+read-only OpenCode subagents review one draft from separate perspectives; a
+dispatcher in the main session freezes inputs, collects results, validates the
+criticisms and reports decisions for the author.
 
-| OpenCode agent ID | Definition | Assignment |
+| OpenCode agent ID | Brief | Assignment |
 |---|---|---|
-| book-requirements-reviewer | [requirements-and-argument.md](./requirements-and-argument.md) | Requirements coverage, structure and argument quality. |
-| book-evidence-reviewer | [evidence-and-provenance.md](./evidence-and-provenance.md) | Source support, research interpretation and provenance. |
-| book-style-reviewer | [style-and-reader.md](./style-and-reader.md) | House voice and accessibility for the intended professional reader. |
+| `requirements-reviewer` | [requirements-and-argument.md](./requirements-and-argument.md) | Requirements coverage, structure and argument quality. |
+| `evidence-reviewer` | [evidence-and-provenance.md](./evidence-and-provenance.md) | Source support, research interpretation and provenance. |
+| `style-reviewer` | [style-and-reader.md](./style-and-reader.md) | House voice and accessibility for the intended reader. |
 
-[contract.md](./contract.md) owns finding priorities, boundaries and result format.
-[deslop.md](./deslop.md) assigns Deslop's reasoning, provenance and prose checks
-to the existing reviewers. The pinned Vale package runs through `lint-prose-json`;
-its alerts are advisory and do not override house voice or author calibration.
-[dispatch.md](./dispatch.md) owns the dispatch and validation procedure, modeled on
-the separation of collection, validation and author decisions in ai-config's
-pr-review workflow. This is not an invocation of that code-specific workflow.
+- [contract.md](./contract.md) owns finding priorities, boundaries and the result format.
+- [deslop.md](./deslop.md) assigns Deslop's reasoning, provenance and prose checks to
+  the three reviewers. Its Vale alerts are advisory and never override the voice guide.
+- [dispatch.md](./dispatch.md) is the procedure itself: prepare, dispatch, validate,
+  report.
 
-The narrative-writing research (`research/narrative-writing-and-review.md` in the book)
-informs the existing assignments: trace the reader's progression, check implied
-inferences and explain what a proposed edit could lose. It adds no reviewer,
-competing voice guide or result format.
+The voice lives in [`../guides/voice.md`](../guides/voice.md) and lint and statistics
+in [`../guides/writing-qa.md`](../guides/writing-qa.md). Drafting practice lives in
+[`../guides/writing-workflow.md`](../guides/writing-workflow.md).
+
+## Registration
+
+[`../opencode/shared.json`](../opencode/shared.json) is the canonical OpenCode
+registration: the three agents, their read-only permissions, the `/review-writing`
+command and an `instructions` entry that loads the voice guide into every session. Each project copies it into its own `opencode.jsonc` with:
+
+```bash
+mise run opencode-sync          # runs writing-tools/scripts/opencode-sync
+```
+
+The script replaces only those keys and leaves the project's other settings alone.
+`--check` reports drift without writing. Change the registration here, never in a
+project's copy.
 
 ## Run
 
-Run this procedure when Michael explicitly requests chapter review. Do not launch
-it automatically for a draft, outline, revision or author-comment pass. The
-dispatcher and three reviewers remain read-only. A narrower requested check does
-not require the full panel. No hook or agent framework triggers this command.
-
-In OpenCode, from the book project:
+Only on the author's explicit request:
 
 ```text
-/review-writing chapters/ch00-introduction/draft.md
+/review-writing <draft-path> [scope]
 ```
 
-The repository-local `/review-writing` command uses the same dispatch template as
-the existing command, which remains available:
+The command expands `dispatch.md` in the main session. Children cannot edit files,
+run shell commands or launch other agents; only the evidence reviewer can fetch or
+search the web. All inherit the invoking session's model; there is no claim of
+model diversity. OpenCode adds project instructions to child sessions, so isolation
+means withholding task-specific prep and other reviews, not a guarantee that
+children receive no ambient context.
 
-```text
-/review-chapter chapters/ch00-introduction/draft.md
-```
+## What each project supplies
 
-The command expands [dispatch.md](./dispatch.md) in the main session. It freezes
-the target, dispatches the three agents and saves raw results plus a validated
-report. The dispatcher can create review records; children cannot edit files,
-run shell commands, invoke integrations or launch other agents. Only the evidence
-reviewer can fetch or search the web. All inherit the invoking session's model;
-there is no provider-specific pin or claim of model diversity.
+Each project's `AGENTS.md` has a "Writing review" section naming:
 
-Review records live under `.local/chapter-reviews/`, which is ignored by Git.
-They can include unpublished text and private-source excerpts; do not upload them
-or treat them as public Chapter 5 material without checking their contents.
+- the intended reader;
+- where agreed requirements come from (a chapter outline, a post brief, an offer's
+  copy brief);
+- source records and author accounts the evidence reviewer may open;
+- optional voice samples;
+- extra checks, such as the book's `mise run check-links`.
 
-The registered command is a prompt-driven procedure, not a script-enforced state
-machine. The dispatcher must verify and report completion. Configuration discovery
-does not prove review quality. The earlier Introduction pilot is recorded in the
-book's status log; author calibration and seeded-case testing of the expanded
-narrative guidance remain pending. OpenCode also adds project instructions and references to child sessions,
-so isolation means withholding task-specific prep and other reviews, not a guarantee
-that children receive no ambient context.
+Review records live in the project's `.local/reviews/`, which Git ignores. They can
+include unpublished text and private-source excerpts; never commit them to a public
+repository or treat them as publishable material without checking their contents.
 
-## Ownership
-
-These reviewer briefs began as the book's chapter review. The writing-tools
-repository is now their single source; the book, blog and consulting-offers
-repositories vendor it. Keep the canonical voice in the blog's `AGENTS.md`, not
-copied into each definition. Project requirements and audience stay in the
-consuming project's own `AGENTS.md`.
+This is a prompt-driven procedure, not a script-enforced state machine. The
+dispatcher must verify and report completion; configuration discovery does not prove
+review quality.
