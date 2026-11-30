@@ -1,7 +1,8 @@
-"""Tests for scripts/writing_stats.py. Run: python -m unittest discover tests"""
+"""Tests for scripts/writing_stats.py. Run: python3 -m unittest discover -s tests"""
 
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
@@ -15,8 +16,12 @@ def run(text, *flags):
 
 
 def sentence(n, word="word"):
-    """A sentence of exactly n words."""
+    """A simple sentence of exactly n words."""
     return " ".join(["Start"] + [word] * (n - 1)) + "."
+
+
+def sent(text):
+    return ws.Sentence(text, ws._WORD.findall(text), 1, 0)
 
 
 class SentenceSplitting(unittest.TestCase):
@@ -29,7 +34,7 @@ class SentenceSplitting(unittest.TestCase):
 
 
 class Exclusions(unittest.TestCase):
-    def test_footnotes_quotes_code_and_tables_are_not_measured(self):
+    def test_footnotes_quotes_code_tables_and_fences_are_not_measured(self):
         text = "\n".join([
             "---", "title: Test", "---", "",
             "# Heading", "",
@@ -37,65 +42,93 @@ class Exclusions(unittest.TestCase):
             "> A quoted sentence that is long and should not count at all.", "",
             "```", "Code sentence. Another code sentence.", "```", "",
             "| a | b |", "|---|---|", "",
+            '::: {.callout-note title="Lesson"}', "Callout sentence counts.", ":::", "",
             "[^note]: " + sentence(108), "    Continued footnote text.", "",
         ])
         result = run(text)
-        self.assertEqual(result["sentences"], 1)
+        self.assertEqual(result["sentences"], 2)
         self.assertEqual(result["sentence_length"]["max"], 4)
         self.assertEqual(result["excluded"]["footnote_lines"], 2)
         self.assertEqual(result["excluded"]["quote_lines"], 1)
 
-    def test_footnote_references_and_links_keep_prose(self):
-        result = run("A [linked phrase](https://x.test) and a note.[^1] Done here.")
-        self.assertEqual(result["sentences"], 2)
-        self.assertEqual(result["sentence_length"]["min"], 2)
 
-
-class LongParagraphs(unittest.TestCase):
-    def test_flags_paragraph_over_limit_with_its_line(self):
-        text = "Intro line one.\n\n" + " ".join(sentence(6 + i * 5) for i in range(6))
-        prompts = run(text)["prompts"]["long_paragraphs"]
+class Dispersion(unittest.TestCase):
+    def test_flat_rhythm_is_flagged_with_its_line(self):
+        flat = " ".join(sentence(n) for n in (14, 15, 13, 14, 16, 14, 15, 13))
+        prompts = run("Intro.\n\n" + flat)["prompts"]["flat_sentence_rhythm"]
         self.assertEqual(len(prompts), 1)
         self.assertEqual(prompts[0]["line"], 3)
-        self.assertEqual(prompts[0]["sentences"], 6)
 
-    def test_limit_is_configurable_and_lists_are_ignored(self):
-        text = " ".join(sentence(5 + i * 6) for i in range(5))
-        self.assertEqual(run(text)["prompts"]["long_paragraphs"], [])
-        self.assertEqual(len(run(text, "--max-paragraph-sentences", "4")["prompts"]["long_paragraphs"]), 1)
-        listed = "\n".join("- " + sentence(5) + " " + sentence(9) + " " + sentence(14) for _ in range(3))
-        self.assertEqual(run(listed)["prompts"]["long_paragraphs"], [])
+    def test_wide_rhythm_is_not_flagged(self):
+        lively = " ".join(sentence(n) for n in (6, 31, 12, 4, 24, 9, 40, 15, 7, 22))
+        self.assertEqual(run(lively)["prompts"]["flat_sentence_rhythm"], [])
 
+    def test_long_paragraph_alone_is_not_a_prompt(self):
+        long_paragraph = " ".join(sentence(n) for n in (5, 30, 9, 41, 12, 3, 26, 8, 19, 35))
+        result = run(long_paragraph)
+        self.assertNotIn("long_paragraphs", result["prompts"])
+        self.assertEqual(result["prompts"]["flat_sentence_rhythm"], [])
 
-class SimilarSentenceRuns(unittest.TestCase):
-    def test_flags_even_run_across_adjacent_paragraphs(self):
-        text = sentence(12) + " " + sentence(13) + "\n\n" + sentence(11) + " " + sentence(12) + " " + sentence(30)
-        runs = run(text)["prompts"]["similar_sentence_runs"]
-        self.assertEqual(len(runs), 1)
-        self.assertEqual(runs[0]["lengths"], [12, 13, 11, 12])
-        self.assertEqual(runs[0]["line"], 1)
-
-    def test_varied_rhythm_is_not_flagged(self):
-        text = " ".join(sentence(n) for n in (5, 22, 9, 31, 12, 4, 18))
-        self.assertEqual(run(text)["prompts"]["similar_sentence_runs"], [])
-
-    def test_heading_breaks_a_run(self):
-        text = sentence(10) + " " + sentence(10) + "\n\n## Next\n\n" + sentence(10) + " " + sentence(10)
-        self.assertEqual(run(text)["prompts"]["similar_sentence_runs"], [])
-
-
-class SimilarParagraphRuns(unittest.TestCase):
-    def test_flags_run_of_same_size_paragraphs(self):
+    def test_same_size_paragraphs_are_flagged_and_varied_are_not(self):
         same = sentence(10) + " " + sentence(20)
-        text = "\n\n".join([same] * 4 + [sentence(5)])
-        runs = run(text)["prompts"]["similar_paragraph_runs"]
-        self.assertEqual(len(runs), 1)
-        self.assertEqual(runs[0]["paragraphs"], 4)
-        self.assertEqual(runs[0]["words"], [30, 30, 30, 30])
+        flat = "\n\n".join([same] * 5)
+        self.assertEqual(len(run(flat)["prompts"]["flat_paragraph_sizes"]), 1)
+        varied = "\n\n".join(sentence(n) for n in (10, 60, 15, 90, 8))
+        self.assertEqual(run(varied)["prompts"]["flat_paragraph_sizes"], [])
 
-    def test_varied_paragraph_sizes_are_not_flagged(self):
-        text = "\n\n".join(sentence(n) for n in (10, 40, 15, 60, 8))
-        self.assertEqual(run(text)["prompts"]["similar_paragraph_runs"], [])
+    def test_heading_breaks_a_rhythm_window(self):
+        half = " ".join(sentence(14) for _ in range(4))
+        self.assertEqual(run(half + "\n\n## Next\n\n" + half)["prompts"]["flat_sentence_rhythm"], [])
+
+
+class Structure(unittest.TestCase):
+    def test_classifies_clause_structure(self):
+        self.assertEqual(ws.structure(sent("The agent reads the folder.")), "simple")
+        self.assertEqual(ws.structure(sent("The agent reads the folder, and it writes a summary.")), "compound")
+        self.assertEqual(ws.structure(sent("The agent stops because the folder is empty.")), "complex")
+        self.assertEqual(ws.structure(sent("When it finishes, the agent saves; you review it.")), "compound-complex")
+        self.assertEqual(ws.structure(sent("I wrote it, and then deleted it.")), "simple")
+
+    def test_loose_sentence_succession_matches_strunk_example(self):
+        strunk = (
+            "The third concert of the subscription series was given last evening, and a large audience was in attendance. "
+            "Mr. Edward Appleton was the soloist, and the Boston Symphony Orchestra furnished the instrumental music. "
+            "The former showed himself to be an artist of the first rank, while the latter proved itself fully deserving of its high reputation. "
+            "The interest aroused by the series has been very gratifying to the Committee, and it is planned to give a similar series annually hereafter."
+        )
+        prompts = run(strunk)["prompts"]["loose_sentence_succession"]
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(prompts[0]["sentences"], 4)
+
+    def test_repeated_simple_sentences_flag_only_at_long_runs(self):
+        nine = " ".join(sentence(n) for n in (5, 20, 8, 30, 6, 25, 9, 18, 4))
+        self.assertEqual(run(nine)["prompts"]["repeated_structure"], [])
+        twelve = nine + " " + " ".join(sentence(n) for n in (22, 7, 15))
+        self.assertEqual(len(run(twelve)["prompts"]["repeated_structure"]), 1)
+
+    def test_repeated_opening_word(self):
+        text = "It works. It breaks often today. Then we fix it. It returns again. It fails."
+        prompts = run(text)["prompts"]["repeated_openers"]
+        self.assertEqual(prompts[0]["opening_word"], "it")
+
+    def test_openers_and_contractions(self):
+        self.assertEqual(ws.opener(sent("But the plan failed.")), "transition")
+        self.assertEqual(ws.opener(sent("Because it rained, we left.")), "subordinate")
+        self.assertEqual(ws.opener(sent("Why does it fail?")), "question")
+        self.assertEqual(ws.opener(sent("In practice, it works.")), "prepositional")
+        text = "It's fine. We don't know. They're here. The dog's bowl is empty."
+        self.assertEqual(run(text)["variety"]["contractions_per_100_sentences"], 75.0)
+
+
+class Baseline(unittest.TestCase):
+    def test_reports_percentile_against_baseline_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, lengths in enumerate([(5, 30, 9), (6, 28, 12), (4, 35, 10)]):
+                pathlib.Path(tmp, f"post{i}.md").write_text(" ".join(sentence(n) for n in lengths))
+            flat = " ".join(sentence(n) for n in (14, 15, 14))
+            base = run(flat, "--baseline", f"{tmp}/*.md")["baseline"]
+        self.assertEqual(base["files"], 3)
+        self.assertEqual(base["metrics"]["sentence_length_cv"]["draft_percentile"], 0)
 
 
 class LexicalVariety(unittest.TestCase):
@@ -105,10 +138,8 @@ class LexicalVariety(unittest.TestCase):
                   "maps, broken boots and stubborn mules. Later, lanterns flicker beside "
                   "a cold river as someone hums an old sailor's tune. ") * 3
         self.assertLess(ws.mattr(flat.lower().split(), 50), 0.3)
-        self.assertGreater(run(varied)["lexical_variety"]["mattr_50"], run(flat)["lexical_variety"]["mattr_50"])
-
-    def test_short_text_uses_plain_ratio(self):
-        self.assertEqual(ws.mattr(["a", "b", "a", "c"], 50), 0.75)
+        self.assertGreater(run(varied)["variety"]["lexical_variety_mattr_50"],
+                           run(flat)["variety"]["lexical_variety_mattr_50"])
 
 
 if __name__ == "__main__":

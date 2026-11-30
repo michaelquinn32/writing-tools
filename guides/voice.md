@@ -77,6 +77,64 @@ build this movement, not a required opening or permission to invent experience.
 
 Michael talks to the reader as an engaged practitioner: personal, expressive and willing to argue a position, with evidence where it matters and room for a thought to develop.
 
+## Rhythm and variety
+
+This is explanatory nonfiction, often instructional, about things we care about in AI.
+Within that guardrail, the livelier the prose, the better. The risk is not one long
+sentence or one long paragraph; it is a narrow distribution, with sentences and
+paragraphs of nearly the same size, shape and opening, over and over. We are not
+writing Hemingway's clipped declaratives, and we do not bludgeon the reader with the
+same sentence repeated.
+
+William Strunk named the failure in 1918. Rule 14, "Avoid a succession of loose
+sentences", warns that two-clause sentences joined by *and*, *but*, *which* or
+*while* "may be unexceptionable" singly, but "a series soon becomes monotonous and
+tedious." His remedy is variety chosen for meaning: "recast enough of them to
+remove the monotony, replacing them by simple sentences, by sentences of two clauses
+joined by a semicolon, by periodic sentences of two clauses, by sentences, loose or
+periodic, of three clauses—whichever best represent the real relations of the
+thought."[^strunk-14]
+
+Concision does not mean short sentences. Rule 13, "Omit needless words", asks "not
+that the writer make all his sentences short, or that he avoid all detail and treat
+his subjects only in outline, but that every word tell."[^strunk-13] Make each word
+earn its place, then choose the definite one: Rule 12 rejects "tame, colorless,
+hesitating, non-committal language."[^strunk-12]
+
+E. B. White applied the same balance to paragraphs. "Enormous blocks of print look
+formidable to readers, who are often reluctant to tackle them," he wrote, "But
+remember, too, that firing off many short paragraphs in quick succession can be
+distracting." His rule: "Moderation and a sense of order should be the main
+considerations in paragraphing."[^white-13]
+
+In practice:
+
+- **Widen narrow stretches.** When several sentences run the same length, consolidate
+  related ones into a longer sentence that shows how the ideas connect, or break one
+  out short so it lands. Do the same with paragraphs: merge closely related points or
+  set one point apart.
+- **Vary the shape, not just the length.** Mix simple, compound and complex sentences,
+  periodic sentences that hold the point to the end, questions that pivot, and
+  semicolon pairs. Vary how sentences enter the thought; do not open sentence after
+  sentence with the same word.
+- **Sound like a person.** Contractions, direct questions and asides are part of the
+  conversational register; use them where they read naturally.
+- **Choose sharp, correct words.** Prefer the specific word over the general one and
+  vary the surrounding vocabulary.
+- **Keep the guardrails.** Strunk's Rule 15 warns against "a mistaken belief that he
+  should constantly vary the form of his expressions":[^strunk-15] parallel ideas take
+  parallel form, and a defined concept keeps one name. Variety must serve the
+  explanation; never trade accuracy or clarity for flourish.
+
+`writing-tools/scripts/writing_stats.py` measures these distributions against the
+author's published posts. See the [Writing QA guide](./writing-qa.md).
+
+[^strunk-14]: William Strunk Jr., *The Elements of Style* (Ithaca, NY: privately printed, 1918), Rule 14, "Avoid a succession of loose sentences." Public domain; Wikisource transcription, <https://en.wikisource.org/wiki/The_Elements_of_Style/Principles>, accessed 30 November 2026.
+[^strunk-13]: Strunk, *The Elements of Style* (1918), Rule 13, "Omit needless words."
+[^strunk-12]: Strunk, *The Elements of Style* (1918), Rule 12, "Put statements in positive form."
+[^strunk-15]: Strunk, *The Elements of Style* (1918), Rule 15, "Express co-ordinate ideas in similar form."
+[^white-13]: William Strunk Jr. and E. B. White, *The Elements of Style*, 4th ed. (2000), Rule 13, "Make the paragraph the unit of composition."
+
 ## Drafting and revision
 
 Before drafting, identify the reader, the question the piece explores and the

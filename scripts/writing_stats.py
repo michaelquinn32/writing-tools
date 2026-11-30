@@ -1,40 +1,58 @@
 #!/usr/bin/env python3
 """Deterministic writing statistics for a Markdown draft.
 
-Signal, not a gate. Complements Vale by computing what Vale's `metric` extension
-cannot: the distribution of sentence lengths, paragraph sizes and places where
-the rhythm goes flat. Also reports readability grades for trend.
+The risk these numbers catch is flattening: sentences and paragraphs of nearly
+the same size, the same clause shape or the same opening, over and over. Wide
+distributions of sentence and paragraph length and varied, precise vocabulary
+are strengths. Each prompt marks a stretch narrower than the author's own
+published prose; revise it by consolidating related sentences into longer ones
+or breaking one out for impact.
 
-These measurements describe the draft; they do not establish voice quality or AI
-authorship. There are no required sentence-length quotas or variation targets.
-Variance in sentence and paragraph length and varied vocabulary are positives;
-the prompts mark where prose has gone flat and is worth reworking.
+Reports, for body prose only:
+  - sentence-length and paragraph-size distributions, with the coefficient of
+    variation (spread relative to the mean) and histograms;
+  - clause structure (simple, compound, complex, compound-complex), Strunk's
+    loose sentences, sentence openers, contractions, questions and vocabulary
+    variety (moving-average type-token ratio);
+  - prompts for flat windows, repeated structures, successions of loose
+    sentences and repeated opening words;
+  - with --baseline, where the draft falls among the author's published posts.
 
-Only body prose is measured. Front matter, headings, fenced code, HTML and Liquid
-lines, tables, block quotes (other people's words and callouts), footnote
-definitions and link definitions are excluded. List items count toward the
-sentence totals but not toward paragraph checks, because a list is not a
-paragraph.
+Structure and opener labels are lexical heuristics, not a parser. Front matter,
+headings, code, HTML, tables, block quotes, footnote and link definitions are
+excluded; list items count toward totals but not toward rhythm or paragraphs.
 
 Pure stdlib, offline, no ML. Usage:
 
     python writing_stats.py [options] <file.md>
-
-Prints a JSON object to stdout.
+    python writing_stats.py --baseline 'blog/_posts/2025-*.md' <file.md>
 """
 
 from __future__ import annotations
 
 import argparse
+import glob
 import json
+import math
 import pathlib
 import re
 import statistics
 import sys
 from dataclasses import dataclass, field
 
-LONG_SENTENCE = 40
-SHORT_SENTENCE = 8
+# Prompt thresholds, calibrated on 30 November 2026 against the 12 posts of
+# 40+ sentences published on msquinn.com in 2025-2026. Each flags a stretch
+# flatter or more repetitive than about 95-99% of the author's own published
+# prose. Every threshold is overridable on the command line.
+SENTENCE_WINDOW = 8
+SENTENCE_MIN_CV = 0.28      # published 8-sentence windows: 5th percentile 0.29
+PARAGRAPH_WINDOW = 5
+PARAGRAPH_MIN_CV = 0.18     # published 5-paragraph windows: 5th percentile 0.18
+SIMPLE_RUN = 10             # published runs of "simple" sentences: 99th percentile 10
+STRUCTURE_RUN = 4           # other structures: a run of 4 occurred once
+LOOSE_RUN = 3               # three loose sentences in a row occurred once
+OPENER_WINDOW = 5
+OPENER_REPEATS = 4          # one word opening 4 of 5 sentences: 1% of windows
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _HEADING = re.compile(r"^#{1,6}\s")
@@ -42,7 +60,7 @@ _LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _FOOTNOTE_DEF = re.compile(r"^\[\^[^\]]+\]:")
 _LINK_DEF = re.compile(r"^\s*\[[^\]]+\]:\s*\S")
 _RULE = re.compile(r"^\s*(?:[-*_]\s*){3,}$")
-_NON_PROSE = re.compile(r"^\s*(?:<|\{%|\{\{|\||!\[)")
+_NON_PROSE = re.compile(r"^\s*(?:<|\{%|\{\{|\||!\[|:::)")
 
 _WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’]*")
 _VOWEL_RUN = re.compile(r"[aeiouy]+", re.IGNORECASE)
@@ -226,141 +244,387 @@ def mattr(tokens: list[str], window: int) -> float:
     return round(total / (len(tokens) - window + 1) / window, 3)
 
 
-def analyze(source: str, args: argparse.Namespace) -> dict:
-    blocks, excluded = parse_blocks(source)
-    for b in blocks:
-        b.sentences = split_sentences(b.text)
-        b.lengths = [len(_WORD.findall(s)) for s in b.sentences]
-        keep = [(s, n) for s, n in zip(b.sentences, b.lengths) if n > 0]
-        b.sentences = [s for s, _ in keep]
-        b.lengths = [n for _, n in keep]
+# --- Sentence features -----------------------------------------------------
+#
+# These are lexical heuristics, not a parser. They are good enough to show
+# where a passage keeps reusing one shape; they will misclassify individual
+# sentences. Read the flagged passage, not the label.
 
-    lengths = [n for b in blocks for n in b.lengths]
-    if not lengths:
-        return {"status": "empty", "excluded": excluded}
+_PRONOUN_SUBJECTS = {
+    "i", "we", "you", "he", "she", "it", "they", "this", "that", "these", "those",
+    "there", "here", "one", "someone", "everyone", "nobody", "nothing", "everything",
+}
+_DETERMINERS = {
+    "the", "a", "an", "my", "our", "your", "their", "his", "her", "its", "each",
+    "every", "some", "many", "most", "few", "all", "no", "both", "any",
+}
+_TRANSITIONS = {
+    "but", "and", "so", "yet", "still", "however", "instead", "also", "then", "now",
+    "thus", "therefore", "meanwhile", "besides", "moreover", "otherwise", "or", "nor",
+    "even", "only", "again", "indeed", "of",
+}
+_SUBORDINATORS = {
+    "because", "although", "though", "whereas", "unless", "whenever", "wherever",
+    "while", "if", "when", "where", "until", "which", "who", "whom", "whose",
+}
+_OPENING_SUBORDINATORS = _SUBORDINATORS | {"after", "before", "since", "once", "as"}
+_PREPOSITIONS = {
+    "in", "on", "at", "for", "with", "by", "from", "during", "under", "over",
+    "through", "without", "within", "across", "between", "among", "despite", "like",
+    "unlike", "into", "inside", "outside", "beyond", "against", "toward", "towards",
+    "around", "about", "per", "until",
+}
+_QUESTION_WORDS = {"what", "why", "how", "who", "which", "where", "when", "whose", "whom"}
+_SUBJECT_LIKE = _PRONOUN_SUBJECTS | _DETERMINERS
 
-    words = sum(lengths)
-    syllables = sum(_syllables(w) for b in blocks for s in b.sentences for w in _WORD.findall(s))
-    n_sent = len(lengths)
-    paragraphs = [b for b in blocks if b.kind == "paragraph" and b.lengths]
+_COORD_JOIN = re.compile(r",\s+(and|but|or|so|yet|nor)\s+([A-Za-z’']+)")
+_LOOSE_JOIN = re.compile(r",\s+(and|but|who|which|when|where|while)\s+")
+_CONTRACTION = re.compile(
+    r"\b[A-Za-z]+(?:n['’]t|['’](?:re|ve|ll|d|m))\b"
+    r"|\b(?:it|that|there|here|what|who|let|he|she|where|how|everyone|nobody|something)['’]s\b",
+    re.IGNORECASE,
+)
+STRUCTURES = ("simple", "compound", "complex", "compound-complex")
+OPENERS = ("subject", "transition", "subordinate", "prepositional", "adverb",
+           "verbal", "question", "other")
 
-    # Long paragraphs.
-    long_paragraphs = [
-        {"line": p.line, "sentences": len(p.lengths), "words": p.words, "starts": _excerpt(p.text)}
-        for p in paragraphs
-        if len(p.lengths) > args.max_paragraph_sentences
+
+@dataclass
+class Sentence:
+    text: str
+    words: list[str]
+    line: int
+    segment: int
+
+    @property
+    def length(self) -> int:
+        return len(self.words)
+
+
+def _first_word(sentence: Sentence) -> str:
+    return sentence.words[0].lower().strip("'’") if sentence.words else ""
+
+
+def structure(s: Sentence) -> str:
+    """Classify clause structure from coordinators, semicolons and subordinators."""
+    lowered = [w.lower() for w in s.words]
+    coord = s.text.count(";")
+    for m in _COORD_JOIN.finditer(s.text):
+        nxt = m.group(2)
+        if nxt.lower() in _SUBJECT_LIKE or nxt[:1].isupper():
+            coord += 1
+    sub = 0
+    for i, w in enumerate(lowered):
+        if w not in _SUBORDINATORS:
+            continue
+        if i == 0 and s.text.rstrip().endswith("?"):
+            continue  # an opening question word, not a clause marker
+        sub += 1
+    if coord and sub:
+        return "compound-complex"
+    if coord:
+        return "compound"
+    if sub:
+        return "complex"
+    return "simple"
+
+
+def is_loose(s: Sentence) -> bool:
+    """Strunk's loose sentence: two co-ordinate clauses, the second introduced by
+    a conjunction or relative ("..., and ...", "..., which ...")."""
+    joins = list(_LOOSE_JOIN.finditer(s.text))
+    if len(joins) != 1 or ";" in s.text:
+        return False
+    before = _WORD.findall(s.text[: joins[0].start()])
+    after = _WORD.findall(s.text[joins[0].end():])
+    return len(before) >= 4 and len(after) >= 4
+
+
+def opener(s: Sentence) -> str:
+    w = _first_word(s)
+    if s.text.rstrip().endswith("?") and w in _QUESTION_WORDS | {"is", "are", "do", "does", "can", "could", "would", "should", "will", "did", "was", "were", "have", "has"}:
+        return "question"
+    if w in _OPENING_SUBORDINATORS:
+        return "subordinate"
+    if w in _TRANSITIONS:
+        return "transition"
+    if w in _PREPOSITIONS:
+        return "prepositional"
+    if w in _SUBJECT_LIKE:
+        return "subject"
+    if w == "to" or w.endswith("ing"):
+        return "verbal"
+    if w.endswith("ly"):
+        return "adverb"
+    if s.words and (s.words[0][:1].isupper() or s.words[0][:1].isdigit()):
+        return "subject"  # a name or a number
+    return "other"
+
+
+def _cv(values: list[int]) -> float:
+    if len(values) < 2:
+        return 0.0
+    mean = statistics.mean(values)
+    return statistics.pstdev(values) / mean if mean else 0.0
+
+
+def _entropy(counts: dict[str, int]) -> float:
+    """Shannon entropy normalized to 0-1 over the categories that could occur."""
+    total = sum(counts.values())
+    if total == 0 or len(counts) < 2:
+        return 0.0
+    h = -sum((c / total) * math.log(c / total) for c in counts.values() if c)
+    return h / math.log(len(counts))
+
+
+def _histogram(lengths: list[int]) -> dict[str, int]:
+    edges = [(1, 5), (6, 10), (11, 15), (16, 20), (21, 30), (31, 40), (41, 10_000)]
+    return {
+        (f"{lo}-{hi}" if hi < 10_000 else f"{lo}+"): sum(1 for n in lengths if lo <= n <= hi)
+        for lo, hi in edges
+    }
+
+
+def _streams(sentences: list[Sentence]) -> list[list[int]]:
+    """Index lists of sentences read without interruption (same segment)."""
+    streams: list[list[int]] = []
+    for i, s in enumerate(sentences):
+        if streams and sentences[streams[-1][-1]].segment == s.segment:
+            streams[-1].append(i)
+        else:
+            streams.append([i])
+    return streams
+
+
+def _merge(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _flat_windows(values: list[int], window: int, max_cv: float) -> list[tuple[int, int]]:
+    spans = [
+        (i, i + window)
+        for i in range(len(values) - window + 1)
+        if _cv(values[i : i + window]) < max_cv
     ]
+    return _merge(spans)
 
-    # Runs of similar-length sentences, read in order through consecutive
-    # paragraphs. Lists, quotes and headings break a run.
-    sentence_runs = []
-    stream: list[tuple[int, str, int]] = []  # (paragraph line, sentence, length)
 
-    def scan_stream() -> None:
-        values = [n for _, _, n in stream]
-        tol = args.sentence_run_tolerance
-        for s, e in _runs(values, args.sentence_run_min, lambda w: max(w) - min(w) <= tol):
-            sentence_runs.append({
-                "line": stream[s][0],
-                "sentences": e - s,
-                "lengths": values[s:e],
-                "starts": _excerpt(stream[s][1]),
-            })
+def _same_runs(labels: list[str], min_len: int, only: set[str] | None = None) -> list[tuple[int, int]]:
+    runs, start = [], 0
+    for i in range(1, len(labels) + 1):
+        if i == len(labels) or labels[i] != labels[start]:
+            if i - start >= min_len and (only is None or labels[start] in only):
+                runs.append((start, i))
+            start = i
+    return runs
 
-    current_segment = None
+
+# --- Analysis --------------------------------------------------------------
+
+def collect(source: str) -> tuple[list[Block], list[Sentence], dict[str, int]]:
+    blocks, excluded = parse_blocks(source)
+    sentences: list[Sentence] = []
     for b in blocks:
-        if b.kind != "paragraph" or b.segment != current_segment:
-            scan_stream()
-            stream = []
-            current_segment = b.segment if b.kind == "paragraph" else None
-        if b.kind == "paragraph":
-            stream.extend((b.line, s, n) for s, n in zip(b.sentences, b.lengths))
-    scan_stream()
+        kept = []
+        for text in split_sentences(b.text):
+            words = _WORD.findall(text)
+            if words:
+                kept.append(text)
+                if b.kind == "paragraph":
+                    sentences.append(Sentence(text, words, b.line, b.segment))
+        b.sentences = kept
+        b.lengths = [len(_WORD.findall(t)) for t in kept]
+    return blocks, sentences, excluded
 
-    # Runs of similar-size paragraphs.
-    paragraph_runs = []
+
+def document_metrics(source: str) -> dict:
+    """The comparable, document-level measures (also used for baselines)."""
+    blocks, sentences, _ = collect(source)
+    paragraphs = [b for b in blocks if b.kind == "paragraph" and b.lengths]
+    lengths = [s.length for s in sentences]
+    n = len(sentences) or 1
+    tokens = [w.lower() for s in sentences for w in s.words]
+    structures = {k: 0 for k in STRUCTURES}
+    openers = {k: 0 for k in OPENERS}
+    for s in sentences:
+        structures[structure(s)] += 1
+        openers[opener(s)] += 1
+    return {
+        "sentence_length_cv": round(_cv(lengths), 3),
+        "paragraph_words_cv": round(_cv([p.words for p in paragraphs]), 3),
+        "structure_variety": round(_entropy(structures), 3),
+        "opener_variety": round(_entropy(openers), 3),
+        "loose_sentences_per_100": round(100 * sum(is_loose(s) for s in sentences) / n, 1),
+        "contractions_per_100_sentences": round(100 * sum(len(_CONTRACTION.findall(s.text)) for s in sentences) / n, 1),
+        "questions_per_100_sentences": round(100 * sum(s.text.rstrip().endswith("?") for s in sentences) / n, 1),
+        "lexical_variety_mattr_50": mattr(tokens, 50),
+    }
+
+
+def analyze(source: str, args: argparse.Namespace) -> dict:
+    blocks, sentences, excluded = collect(source)
+    if not sentences:
+        return {"status": "empty", "excluded": excluded}
+    paragraphs = [b for b in blocks if b.kind == "paragraph" and b.lengths]
+    lengths = [s.length for s in sentences]
+    all_lengths = [n for b in blocks for n in b.lengths]
+    words = sum(all_lengths)
+    syllables = sum(_syllables(w) for b in blocks for t in b.sentences for w in _WORD.findall(t))
+    n_all = len(all_lengths)
     sizes = [p.words for p in paragraphs]
-    ratio = args.paragraph_run_tolerance
+    labels = [structure(s) for s in sentences]
+    open_labels = [opener(s) for s in sentences]
+    first_words = [_first_word(s) for s in sentences]
 
-    def similar(window: list[int]) -> bool:
-        mean = sum(window) / len(window)
-        return mean > 0 and (max(window) - min(window)) <= ratio * mean
+    def where(i: int, j: int) -> dict:
+        return {"line": sentences[i].line, "starts": _excerpt(sentences[i].text)}
 
-    for s, e in _runs(sizes, args.paragraph_run_min, similar):
-        paragraph_runs.append({
-            "line": paragraphs[s].line,
-            "paragraphs": e - s,
-            "words": sizes[s:e],
-            "sentences": [len(p.lengths) for p in paragraphs[s:e]],
-            "starts": _excerpt(paragraphs[s].text),
+    prompts: dict[str, list] = {
+        "flat_sentence_rhythm": [], "flat_paragraph_sizes": [],
+        "repeated_structure": [], "loose_sentence_succession": [], "repeated_openers": [],
+    }
+    for stream in _streams(sentences):
+        vals = [lengths[i] for i in stream]
+        for a, b in _flat_windows(vals, args.sentence_window, args.sentence_min_cv):
+            i, j = stream[a], stream[b - 1]
+            prompts["flat_sentence_rhythm"].append({
+                **where(i, j), "sentences": b - a, "lengths": vals[a:b],
+                "cv": round(_cv(vals[a:b]), 2),
+                "consider": "consolidate related sentences into a longer one, or break one out short for impact",
+            })
+        stream_labels = [labels[i] for i in stream]
+        runs = _same_runs(stream_labels, args.simple_run, {"simple"}) + _same_runs(
+            stream_labels, args.structure_run, set(STRUCTURES) - {"simple"})
+        for a, b in sorted(runs):
+            i = stream[a]
+            prompts["repeated_structure"].append({
+                **where(i, i), "sentences": b - a, "structure": labels[i],
+                "consider": "recast some sentences so the structure follows the relations between ideas",
+            })
+        loose = ["loose" if is_loose(sentences[i]) else "-" for i in stream]
+        for a, b in _same_runs(loose, args.loose_run, {"loose"}):
+            i = stream[a]
+            prompts["loose_sentence_succession"].append({
+                **where(i, i), "sentences": b - a,
+                "consider": "Strunk's Rule 14: recast some as simple sentences, semicolon pairs or periodic sentences",
+            })
+        fw = [first_words[i] for i in stream]
+        spans = []
+        w = args.opener_window
+        for k in range(len(fw) - w + 1):
+            window = fw[k : k + w]
+            top = max(set(window), key=window.count)
+            if window.count(top) >= args.opener_repeats:
+                spans.append((k, k + w))
+        for a, b in _merge(spans):
+            i = stream[a]
+            window = fw[a:b]
+            prompts["repeated_openers"].append({
+                **where(i, i), "sentences": b - a,
+                "opening_word": max(set(window), key=window.count),
+                "consider": "vary how these sentences enter the thought",
+            })
+    for a, b in _flat_windows(sizes, args.paragraph_window, args.paragraph_min_cv):
+        prompts["flat_paragraph_sizes"].append({
+            "line": paragraphs[a].line, "starts": _excerpt(paragraphs[a].text),
+            "paragraphs": b - a, "words": sizes[a:b], "cv": round(_cv(sizes[a:b]), 2),
+            "consider": "merge closely related paragraphs or set one point apart as a short paragraph",
         })
 
-    para_sentences = [len(p.lengths) for p in paragraphs]
-    tokens = [w.lower() for b in blocks for s in b.sentences for w in _WORD.findall(s)]
-    return {
+    structures = {k: labels.count(k) for k in STRUCTURES}
+    openers = {k: open_labels.count(k) for k in OPENERS}
+    result = {
         "status": "ok",
-        "sentences": n_sent,
+        "sentences": n_all,
         "words": words,
         "sentence_length": {
-            "mean": round(words / n_sent, 1),
-            "stdev": round(statistics.pstdev(lengths), 1) if n_sent > 1 else 0.0,
+            "mean": round(statistics.mean(lengths), 1),
+            "stdev": round(statistics.pstdev(lengths), 1) if len(lengths) > 1 else 0.0,
+            "cv": round(_cv(lengths), 2),
             "min": min(lengths),
             "max": max(lengths),
-            "long_count": sum(1 for n in lengths if n > LONG_SENTENCE),
-            "short_count": sum(1 for n in lengths if n <= SHORT_SENTENCE),
+            "histogram": _histogram(lengths),
         },
         "paragraphs": {
             "count": len(paragraphs),
-            "sentences_mean": round(statistics.mean(para_sentences), 1) if paragraphs else 0.0,
-            "sentences_max": max(para_sentences, default=0),
-            "words_mean": round(statistics.mean(sizes), 1) if paragraphs else 0.0,
-            "words_stdev": round(statistics.pstdev(sizes), 1) if len(sizes) > 1 else 0.0,
+            "words_mean": round(statistics.mean(sizes), 1) if sizes else 0.0,
+            "words_cv": round(_cv(sizes), 2),
+            "words_min": min(sizes, default=0),
+            "words_max": max(sizes, default=0),
+            "sentences_histogram": {str(k): sum(1 for p in paragraphs if len(p.lengths) == k) for k in range(1, 8)}
+            | {"8+": sum(1 for p in paragraphs if len(p.lengths) >= 8)},
         },
-        "lexical_variety": {
-            "mattr_50": mattr(tokens, 50),
-            "note": "share of distinct words per 50-word window; higher is more varied",
+        "variety": {
+            "structures": structures,
+            "openers": openers,
+            **document_metrics(source),
         },
         "readability": {
-            "flesch_kincaid_grade": round(0.39 * (words / n_sent) + 11.8 * (syllables / words) - 15.59, 1),
-            "flesch_reading_ease": round(206.835 - 1.015 * (words / n_sent) - 84.6 * (syllables / words), 1),
+            "flesch_kincaid_grade": round(0.39 * (words / n_all) + 11.8 * (syllables / words) - 15.59, 1),
+            "flesch_reading_ease": round(206.835 - 1.015 * (words / n_all) - 84.6 * (syllables / words), 1),
         },
-        "prompts": {
-            "long_paragraphs": long_paragraphs,
-            "similar_sentence_runs": sentence_runs,
-            "similar_paragraph_runs": paragraph_runs,
-        },
-        "settings": {
-            "max_paragraph_sentences": args.max_paragraph_sentences,
-            "sentence_run_min": args.sentence_run_min,
-            "sentence_run_tolerance_words": args.sentence_run_tolerance,
-            "paragraph_run_min": args.paragraph_run_min,
-            "paragraph_run_tolerance_ratio": args.paragraph_run_tolerance,
-        },
+        "prompts": prompts,
         "excluded": excluded,
         "notes": (
-            "Variance in sentence and paragraph length and varied vocabulary are "
-            "positives; flattening is the failure these numbers catch. Treat each "
-            "prompt as a candidate for revision: reread it aloud and rework it so the "
-            "rhythm follows the thoughts, not by mechanical splitting or padding. "
-            "Footnotes, quotations, code, tables and headings are excluded."
+            "Narrow distributions are the risk: sentences or paragraphs of nearly the same "
+            "size, the same clause shape or the same opening, over and over. Each prompt "
+            "marks such a stretch. Revise it by consolidating related sentences into longer "
+            "ones or breaking one out for impact, so the rhythm follows the thought. "
+            "Structure and opener labels are heuristics; read the passage, not the label."
         ),
     }
+    if args.baseline:
+        result["baseline"] = compare_to_baseline(result["variety"], args.baseline)
+    return result
+
+
+def compare_to_baseline(draft: dict, patterns: list[str]) -> dict:
+    paths = sorted({p for pattern in patterns for p in glob.glob(pattern)})
+    docs = [document_metrics(pathlib.Path(p).read_text(encoding="utf-8")) for p in paths]
+    docs = [d for d in docs if d["sentence_length_cv"] > 0]
+    if not docs:
+        return {"files": 0, "error": "no baseline files with prose matched"}
+    out: dict = {"files": len(docs), "metrics": {}}
+    for key in docs[0]:
+        values = sorted(d[key] for d in docs)
+        below = sum(1 for v in values if v < draft[key])
+        out["metrics"][key] = {
+            "draft": draft[key],
+            "baseline_median": round(statistics.median(values), 3),
+            "baseline_range": [values[0], values[-1]],
+            "draft_percentile": round(100 * below / len(values)),
+        }
+    return out
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Deterministic writing statistics for a Markdown draft.")
     p.add_argument("file", type=pathlib.Path)
-    p.add_argument("--max-paragraph-sentences", type=int, default=5,
-                   help="flag paragraphs with more sentences than this (default 5)")
-    p.add_argument("--sentence-run-min", type=int, default=4,
-                   help="shortest run of similar-length sentences to flag (default 4)")
-    p.add_argument("--sentence-run-tolerance", type=int, default=3,
-                   help="max spread in words within a sentence run (default 3)")
-    p.add_argument("--paragraph-run-min", type=int, default=4,
-                   help="shortest run of similar-size paragraphs to flag (default 4)")
-    p.add_argument("--paragraph-run-tolerance", type=float, default=0.2,
-                   help="max word-count spread within a paragraph run, as a fraction "
-                        "of the run's mean (default 0.2)")
+    p.add_argument("--baseline", action="append", default=[], metavar="GLOB",
+                   help="compare with these files, e.g. the author's published posts; repeatable")
+    p.add_argument("--sentence-window", type=int, default=SENTENCE_WINDOW,
+                   help=f"sentences per rhythm window (default {SENTENCE_WINDOW})")
+    p.add_argument("--sentence-min-cv", type=float, default=SENTENCE_MIN_CV,
+                   help=f"flag windows whose length CV is below this (default {SENTENCE_MIN_CV})")
+    p.add_argument("--paragraph-window", type=int, default=PARAGRAPH_WINDOW,
+                   help=f"paragraphs per size window (default {PARAGRAPH_WINDOW})")
+    p.add_argument("--paragraph-min-cv", type=float, default=PARAGRAPH_MIN_CV,
+                   help=f"flag windows whose word-count CV is below this (default {PARAGRAPH_MIN_CV})")
+    p.add_argument("--simple-run", type=int, default=SIMPLE_RUN,
+                   help=f"flag this many consecutive simple sentences (default {SIMPLE_RUN})")
+    p.add_argument("--structure-run", type=int, default=STRUCTURE_RUN,
+                   help=f"flag this many consecutive compound or complex sentences (default {STRUCTURE_RUN})")
+    p.add_argument("--loose-run", type=int, default=LOOSE_RUN,
+                   help=f"flag this many consecutive loose sentences (default {LOOSE_RUN})")
+    p.add_argument("--opener-window", type=int, default=OPENER_WINDOW)
+    p.add_argument("--opener-repeats", type=int, default=OPENER_REPEATS,
+                   help=f"flag a word opening this many sentences in a window (default {OPENER_REPEATS})")
     return p
 
 

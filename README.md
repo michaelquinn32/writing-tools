@@ -16,7 +16,7 @@ Change the tooling here, then update the submodule pointer in each consumer.
 | `styles/Blog/`, `styles/config/vocabularies/Blog/` | The custom Vale style and the shared spelling accept-list. |
 | `scripts/vale-sync` | Downloads the pinned Vale packages and copies the shared style and vocabulary into the consumer. |
 | `scripts/opencode-sync` | Writes `opencode/shared.json` into the consumer's `opencode.jsonc`; `--check` reports drift. |
-| `scripts/writing_stats.py` | Sentence, paragraph and vocabulary statistics, with prompts for flat runs and long paragraphs. Standard library only. |
+| `scripts/writing_stats.py` | Sentence, paragraph, structure and vocabulary distributions, prompts for flat or repetitive stretches, and an optional baseline comparison with published posts. Standard library only. |
 | `tests/` | `python3 -m unittest discover -s tests` |
 
 ## What stays in each consumer

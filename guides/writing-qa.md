@@ -60,36 +60,48 @@ For the signal Vale cannot compute (it only has aggregate counts), use the stats
 mise run stats <file.md>
 ```
 
-It runs `writing-tools/scripts/writing_stats.py`, offline and standard-library only. It
-measures body prose only: front matter, headings, code, tables, block quotes and footnote
-definitions are excluded, so a long footnote no longer reads as the longest sentence. It
-reports:
+It runs `writing-tools/scripts/writing_stats.py`, offline and standard-library only. The
+voice guide's "Rhythm and variety" section says why: the risk is a narrow distribution of
+sentence and paragraph sizes, shapes and openings, not any single long sentence or
+paragraph. The script measures body prose only; front matter, headings, code, tables,
+block quotes, callout fences and footnote definitions are excluded.
 
-- the sentence-length distribution (mean, standard deviation, minimum, maximum and counts
-  of short and long sentences) and two reading grades;
-- paragraph sizes (count, mean and maximum sentences, mean and spread of words);
-- `prompts.long_paragraphs`: paragraphs with more than five sentences, the house limit of
-  "rarely more than 4-5";
-- `prompts.similar_sentence_runs`: four or more consecutive sentences within three words
-  of each other in length, read through adjacent paragraphs until a heading, list or
-  quotation interrupts;
-- `prompts.similar_paragraph_runs`: four or more consecutive paragraphs whose word counts
-  sit within 20% of each other;
-- `lexical_variety`: the moving-average type-token ratio over 50-word windows (share of
-  distinct words per window; higher means more varied vocabulary).
+It reports:
 
-Each prompt carries a line number and the opening words. Flags such as
-`--max-paragraph-sentences` and `--sentence-run-tolerance` change the thresholds; see
-`--help`.
+- **Distributions:** sentence length and paragraph size, each with a histogram and a
+  coefficient of variation (CV: standard deviation divided by the mean; higher is wider).
+- **Variety:** clause structure (simple, compound, complex, compound-complex), Strunk's
+  loose sentences, sentence openers, contractions, questions and vocabulary variety
+  (moving-average type-token ratio over 50-word windows).
+- **Prompts**, each with a line number, the opening words and a suggestion:
+  - `flat_sentence_rhythm`: 8 consecutive sentences with a length CV below 0.28;
+  - `flat_paragraph_sizes`: 5 consecutive paragraphs with a word-count CV below 0.18;
+  - `repeated_structure`: 10 simple sentences in a row, or 4 compound or complex ones;
+  - `loose_sentence_succession`: 3 loose sentences in a row (Strunk's Rule 14);
+  - `repeated_openers`: one word opening 4 of 5 consecutive sentences.
 
-The point of these measurements is to catch flattening. Variance in sentence and
-paragraph length and varied, precise vocabulary are positives; a low standard deviation,
-a low `lexical_variety` score and the run prompts mark where prose has gone flat. Treat a
-flagged run as a real candidate for revision: reread it aloud and rework it so the rhythm
-follows the thoughts. A long paragraph that holds one developing thought can stay. Fix
-flatness by rethinking the passage, not by mechanically splitting, padding or merging
-sentences, and do not treat any metric as proof of voice quality or AI authorship. The
-custom `Blog.AvgSentenceLength` Vale metric also flags a runaway average.
+The thresholds were calibrated on 30 November 2026 against the 12 posts of 40 or more
+sentences published in 2025 and 2026. Each prompt marks a stretch flatter or more
+repetitive than roughly 95 to 99 percent of that published prose. Flags such as
+`--sentence-min-cv` override them; see `--help`.
+
+To compare a whole draft with the published posts, pass a baseline:
+
+```bash
+python3 writing-tools/scripts/writing_stats.py --baseline 'blog/_posts/202[56]-*.md' <file.md>
+```
+
+The `baseline` block gives each variety measure's value in the draft, the posts' median
+and range, and the draft's percentile among them. A low percentile on sentence or
+paragraph CV, contractions or questions shows where the draft is flatter or stiffer than
+the published voice.
+
+Treat each prompt as a real candidate for revision. Consolidate related sentences into a
+longer one or break one out for impact; merge related paragraphs or set one point apart.
+Let the new shape follow the relations between the ideas. Structure and opener labels
+come from lexical heuristics, not a parser, so read the passage rather than trusting the
+label. No metric establishes voice quality or AI authorship. The custom
+`Blog.AvgSentenceLength` Vale metric also flags a runaway average.
 
 **Commercial API (optional, pre-publish only).** No install; an HTTP call with an API key in an
 env var (e.g. GPTZero at `api.gptzero.me/v2/predict/text`, or Originality.ai). These are
