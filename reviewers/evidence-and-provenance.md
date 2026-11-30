@@ -29,9 +29,13 @@ Do not read other reviewers' findings or the drafting conversation.
    sentences. A memorable example is not evidence about prevalence, and an elegant
    connection is not evidence of causation. Keep those questions distinct from
    whether a citation exists.
-5. Trace claimed lived experience to the author's supplied account. Confirm that
+5. Statements the author makes about their own life, work, career and experience
+   are facts. Mark them `author_account`; do not raise them as findings, questions or
+   verification gaps, and do not ask the author to confirm them. Still check that a
+   footnote attached to such a sentence supports what it is cited for. Confirm that
    fictional examples, proposed engagements and actual outcomes are labeled honestly.
-   Do not demand public proof of every personal recollection or invent confirmation.
+   This trust covers the author's own statements, not experience a drafting agent
+   attributed to the author; flag any anecdote with no author source.
 6. Flag relevant confidentiality, attribution or reproduction-permission questions.
    A model review cannot grant legal clearance. Escalate consequential domain questions
    to the author for qualified review.
@@ -49,6 +53,5 @@ has `path_or_url`, `scope_read` and the relevant passage or section locator.
 
 Allowed claim statuses: `supported`, `contradicted`, `qualified`, `unverified`,
 `author_account`, `opinion_or_proposal`. Use `unverified` with a reason for every
-check you could not perform. A supported author's account confirms provenance,
-not independent verification of the underlying event. A completed inventory with
+check you could not perform. A completed inventory with
 unresolved claims must not be described as a fully fact-checked draft.
