@@ -16,6 +16,8 @@ Change the tooling here, then update the submodule pointer in each consumer.
 | `styles/Blog/`, `styles/config/vocabularies/Blog/` | The custom Vale style and the shared spelling accept-list. |
 | `scripts/vale-sync` | Downloads the pinned Vale packages and copies the shared style and vocabulary into the consumer. |
 | `scripts/opencode-sync` | Writes `opencode/shared.json` into the consumer's `opencode.jsonc`; `--check` reports drift. |
+| `scripts/check_review_run.py` | Checks that a review run directory is complete and consistent. Standard library only. |
+| `.claude-plugin/`, `skills/`, `agents/` | The Claude Code plugin `writing` and its local marketplace. |
 | `scripts/writing_stats.py` | Sentence, paragraph, structure and vocabulary distributions, prompts for flat or repetitive stretches, and an optional baseline comparison with published posts. Standard library only. |
 | `tests/` | `python3 -m unittest discover -s tests` |
 
@@ -37,6 +39,37 @@ git submodule update --init      # after a fresh clone
 mise run vale-sync              # runs writing-tools/scripts/vale-sync
 mise run opencode-sync          # runs writing-tools/scripts/opencode-sync
 ```
+
+### Claude Code
+
+This repository is also a Claude Code plugin, `writing`, and its own one-plugin
+marketplace, `writing-tools` (see `.claude-plugin/`). The plugin provides the
+`/writing:review-writing` skill and the agents `writing:requirements-reviewer`,
+`writing:evidence-reviewer` and `writing:style-reviewer`. The skill and agents read
+the same briefs and `dispatch.md` as OpenCode; nothing is copied.
+
+Enable it in each consumer, from the consumer's root, after the submodule contains
+`.claude-plugin/`:
+
+```bash
+claude plugin marketplace add ./writing-tools --scope project
+claude plugin install writing@writing-tools --scope project
+```
+
+Both commands write `.claude/settings.json`, which is committed. The marketplace
+path is stored as an absolute path, so a clone at another location must run them
+again. A directory marketplace loads in place: a submodule update takes effect at
+the next session start or after `/reload-plugins`. Add a `CLAUDE.md` containing
+`@AGENTS.md`, because Claude Code does not read `AGENTS.md` by itself.
+
+To try uncommitted plugin changes for one session: `claude --plugin-dir ./writing-tools`.
+
+### Checking a review run
+
+`scripts/check_review_run.py <run-dir>` is the last step of `dispatch.md`. It
+checks the run record: the manifest, the snapshot hash, one contract-valid result
+and invocation per reviewer, passage anchors, one validation verdict per finding
+and a report status the record supports. It does not judge the review's quality.
 
 A consumer's `.gitignore` treats everything under `styles/` as generated, except
 its own project vocabulary. To take a newer version of these tools:

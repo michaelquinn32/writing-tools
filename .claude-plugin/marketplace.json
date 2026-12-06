@@ -1,0 +1,14 @@
+{
+  "name": "writing-tools",
+  "description": "Writing tools for Michael Quinn's personal writing projects.",
+  "owner": {
+    "name": "Michael Quinn"
+  },
+  "plugins": [
+    {
+      "name": "writing",
+      "source": "./",
+      "description": "Writing review for the blog, book and consulting offers."
+    }
+  ]
+}

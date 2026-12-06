@@ -1,0 +1,9 @@
+{
+  "name": "writing",
+  "version": "0.1.0",
+  "description": "Michael Quinn's writing review for the blog, book and consulting offers: three read-only reviewers, a dispatcher and a run checker.",
+  "author": {
+    "name": "Michael Quinn"
+  },
+  "license": "MIT"
+}
