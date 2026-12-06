@@ -63,12 +63,16 @@ Claude Code installs one cached copy of the plugin per user and registers a
 marketplace name once per user, so the plugin version is independent of each
 consumer's submodule pin. The skill therefore follows the consumer's pinned
 `writing-tools/reviewers/dispatch.md`; the plugin supplies only the entry point and
-the agent definitions. After pushing a plugin change, bump `version` in
-`.claude-plugin/plugin.json` and run:
+the agent definitions.
+
+`.claude-plugin/plugin.json` has no `version` on purpose. Claude Code then uses the
+commit SHA as the version, so every pushed commit is a new version. Setting
+`version` would pin the plugin until someone bumps it. To pick up a change, turn
+on auto-update for `writing-tools` in `/plugin` (Marketplaces tab), or run:
 
 ```bash
 claude plugin marketplace update writing-tools
-claude plugin update writing@writing-tools   # then restart Claude Code
+claude plugin update writing@writing-tools --scope project   # in each consumer
 ```
 
 To try uncommitted plugin changes for one session: `claude --plugin-dir ./writing-tools`.
