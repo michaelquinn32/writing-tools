@@ -48,19 +48,28 @@ marketplace, `writing-tools` (see `.claude-plugin/`). The plugin provides the
 `writing:evidence-reviewer` and `writing:style-reviewer`. The skill and agents read
 the same briefs and `dispatch.md` as OpenCode; nothing is copied.
 
-Enable it in each consumer, from the consumer's root, after the submodule contains
-`.claude-plugin/`:
+Enable it in each consumer, from the consumer's root:
 
 ```bash
-claude plugin marketplace add ./writing-tools --scope project
+claude plugin marketplace add michaelquinn32/writing-tools --scope project
 claude plugin install writing@writing-tools --scope project
 ```
 
-Both commands write `.claude/settings.json`, which is committed. The marketplace
-path is stored as an absolute path, so a clone at another location must run them
-again. A directory marketplace loads in place: a submodule update takes effect at
-the next session start or after `/reload-plugins`. Add a `CLAUDE.md` containing
+Both commands write `.claude/settings.json`, which is committed. The plugin is
+enabled only in repositories whose settings enable it. Add a `CLAUDE.md` containing
 `@AGENTS.md`, because Claude Code does not read `AGENTS.md` by itself.
+
+Claude Code installs one cached copy of the plugin per user and registers a
+marketplace name once per user, so the plugin version is independent of each
+consumer's submodule pin. The skill therefore follows the consumer's pinned
+`writing-tools/reviewers/dispatch.md`; the plugin supplies only the entry point and
+the agent definitions. After pushing a plugin change, bump `version` in
+`.claude-plugin/plugin.json` and run:
+
+```bash
+claude plugin marketplace update writing-tools
+claude plugin update writing@writing-tools   # then restart Claude Code
+```
 
 To try uncommitted plugin changes for one session: `claude --plugin-dir ./writing-tools`.
 

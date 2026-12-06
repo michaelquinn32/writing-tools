@@ -9,8 +9,11 @@ disable-model-invocation: true
 
 Review target and requested scope: $ARGUMENTS
 
-Read `${CLAUDE_PLUGIN_ROOT}/reviewers/dispatch.md` and follow it exactly. It is the
-procedure; this file only maps it onto Claude Code.
+Read `writing-tools/reviewers/dispatch.md` in the project, the version the project
+pins as a submodule, and follow it exactly. Only when the project has no
+`writing-tools/` submodule, read `${CLAUDE_PLUGIN_ROOT}/reviewers/dispatch.md`
+instead and say so in the report. It is the procedure; this file only maps it onto
+Claude Code.
 
 - The three reviewers are this plugin's agents. Dispatch them with the Agent tool as
   `writing:requirements-reviewer`, `writing:evidence-reviewer` and
@@ -23,5 +26,5 @@ procedure; this file only maps it onto Claude Code.
 - Paths in `dispatch.md` that start with `writing-tools/` refer to the project's
   submodule. When the project has no submodule, use the same path under
   `${CLAUDE_PLUGIN_ROOT}/`.
-- The last step is the run checker. Do not present the report until
-  `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check_review_run.py <run-dir>` prints `PASS`.
+- The last step is the run checker, from the same place. Do not present the report
+  until it prints `PASS`.
