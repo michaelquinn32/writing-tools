@@ -101,8 +101,9 @@ longer one or break one out for impact. Paragraph size follows the main idea: me
 paragraphs that develop one idea, and give a separate idea its own short paragraph.
 Let the new shape follow the relations between the ideas. Structure and opener labels
 come from lexical heuristics, not a parser, so read the passage rather than trusting the
-label. No metric establishes voice quality or AI authorship. The custom
-`Blog.AvgSentenceLength` Vale metric also flags a runaway average.
+label. No metric establishes voice quality or AI authorship. The custom `Blog.AvgSentenceLength` Vale metric also flags a runaway average, and
+`Blog.AmericanSpelling` catches recurring British spellings and idioms (`labelled`,
+`judgement`, `wrong way round`) that slip into drafts.
 
 **Commercial API (optional, pre-publish only).** No install; an HTTP call with an API key in an
 env var (e.g. GPTZero at `api.gptzero.me/v2/predict/text`, or Originality.ai). These are

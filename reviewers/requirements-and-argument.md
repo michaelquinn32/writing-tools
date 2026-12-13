@@ -38,7 +38,10 @@ Review what can be assessed, but do not claim complete requirements coverage.
    applies or pays off earlier material. The ending can use a new implication
    rather than summarize each section.
 5. Check the draft's promises against its role in the project. Distinguish an
-   illustrative proposal from an engagement that produced measured outcomes.
+   illustrative proposal from an engagement that produced measured outcomes. When
+   neighboring chapters or the project map are supplied, verify that the
+   Introduction's roadmap and adjacent chapter handoffs still match this draft's
+   actual thesis and worked example.
 
 Factual authenticity belongs to the evidence reviewer. Identify factual dependencies
 that need checking without pretending your logical analysis verified their sources.
