@@ -172,8 +172,14 @@ restatement from a useful reminder. Preserve facts, uncertainty, author stance
 and the connections between paragraphs when revising. "AI-sounding," "too long"
 or "too much meta-commentary" is not a sufficient explanation.
 
+During cut, trim or consolidation passes, protect contractions and vivid
+first-person details harvested from source posts. Compress by cutting repeated
+framing, redundant transitions and throat-clearing rather than summarizing lived
+specifics into stiff report prose.
+
 ## Style
 
+-  American English spelling and idioms ("labeled", "modeling", "judgment", "the wrong way around", not British "-ll-", "judgement" or "way round"), except inside verbatim quotations
 -  Avoid em dashes, as they can almost always be replaced by a semicolon
 -  No Oxford comma
 -  Prefer complete sentences
@@ -184,5 +190,6 @@ or "too much meta-commentary" is not a sufficient explanation.
 -  Never fabricate anecdotes or lived experience; if the author hasn't provided a specific story, don't invent one
 -  When referencing a person previously introduced by full title (e.g., "Our CTO Caleb Fenton"), subsequent references use first name only
 -  Use "Delphos Labs" not "Delphos" when referring to the company
+-  Canonicalize msquinn.com links to `https://www.msquinn.com/...`
 -  Attributed references over un-attributed statements; cite sources inline
 -  Be precise about economic and technical terminology; don't use terms like "marginal analysis" unless the framework actually performs marginal analysis in the economic sense
