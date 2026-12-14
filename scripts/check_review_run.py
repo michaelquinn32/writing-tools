@@ -22,7 +22,7 @@ import re
 import sys
 
 RESULT_STATUSES = {"complete", "partial", "failed"}
-FINDING_KINDS = {"defect", "verification_needed", "editorial_judgment"}
+FINDING_KINDS = {"defect", "verification_needed", "ask_author", "editorial_judgment"}
 PRIORITIES = {"blocker", "substantive", "suggestion"}
 VERDICTS = {"supported", "disproved", "unresolved"}
 REPORT_STATUSES = {"COMPLETE", "PARTIAL", "FAILED"}

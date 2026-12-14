@@ -25,7 +25,9 @@ Review what can be assessed, but do not claim complete requirements coverage.
    where the reader gains a distinction, tests an explanation or encounters a new
    consequence. Trace premises and examples to conclusions. For a missing link,
    name what the reader must supply; do not merely request a smoother transition.
-   Look for contradictory claims, scope changes and causal overreach.
+   Apply the Flatten test and Relation test from `./deslop.md` to punchy formulas
+   and adjacent-sentence leaps. Look for contradictory claims, scope changes and
+   causal overreach.
 3. Test the strongest important claims against credible counterexamples. Ask whether
    the conclusion survives a narrower reading of the evidence. Do not manufacture
    opposition or require this draft to settle questions the project assigns elsewhere.

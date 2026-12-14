@@ -27,6 +27,10 @@ rule, source passage or counterexample that supports your concern. Distinguish:
 
 - `defect`: a demonstrated contradiction, unsupported inference or rule violation.
 - `verification_needed`: a factual question the available evidence cannot settle.
+- `ask_author`: improvement requires a fact, example, mechanism, opinion or experience
+  only the author can supply (such as specific-looking vagueness). State the exact
+  question in `author_decision` and offer a cut or plain fallback in `proposed_action`
+  rather than inventing specifics.
 - `editorial_judgment`: an argued choice about presentation, emphasis or audience.
 
 Failure to obtain evidence does not prove a claim false. A clearly labeled opinion

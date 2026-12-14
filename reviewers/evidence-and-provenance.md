@@ -53,5 +53,7 @@ has `path_or_url`, `scope_read` and the relevant passage or section locator.
 
 Allowed claim statuses: `supported`, `contradicted`, `qualified`, `unverified`,
 `author_account`, `opinion_or_proposal`. Use `unverified` with a reason for every
-check you could not perform. A completed inventory with
-unresolved claims must not be described as a fully fact-checked draft.
+check you could not perform. When a passage relies on an unnamed incident or
+specific-looking vagueness that only the author can supply, record a finding with
+`kind: "ask_author"` instead of inventing or assuming the detail. A completed
+inventory with unresolved claims must not be described as a fully fact-checked draft.

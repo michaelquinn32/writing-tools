@@ -13,6 +13,15 @@ short brief. Separate agreed requirements from possibilities. A word budget
 limits this draft; it is not a universal rule about good essays. The project's
 `AGENTS.md` says where briefs live.
 
+For authored essays, posts or chapters anchored in the author's own experience,
+run an untidied interview before outlining (`/interview-draft` in OpenCode or
+`/writing:interview-draft` in Claude Code; procedure in
+[`../skills/interview-draft/SKILL.md`](../skills/interview-draft/SKILL.md)).
+Start from a raw three-to-five-minute brain dump, build the spine from the
+author's own phrases, mark missing author-only details inline as
+`[TK: specific question]` and close with a short provenance note separating
+author material from model contributions.
+
 Prepare the relevant sources and author-supplied experience. Record what was
 actually read and what remains unverified. Separate firsthand accounts, opinion,
 hypothetical examples and externally checkable facts. Do not infer an anecdote
@@ -50,8 +59,12 @@ are editorial hypotheses, not proven causes of reader comprehension.
 
 Keep drafting moving. Use targeted source or mechanical checks as an edit needs
 them; do not run a full review or a full prose-lint cycle after every change. The
-[Writing QA guide](./writing-qa.md) explains `mise run lint-prose`, `mise run stats`
-and how to read their output.
+[Writing QA guide](./writing-qa.md) explains `mise run lint-prose`, `mise run stats`,
+`writing-tools/scripts/bluepencil.py compare` for deterministic post-edit fact
+checks, and how to read their output. After any substantive agent rewrite, run
+`bluepencil.py compare <before> <after>` (passing `--context <notes>` for newly
+authorized facts) so dropped numbers, dates, names, quotations or links do not
+slip past review.
 
 ## Review when requested
 

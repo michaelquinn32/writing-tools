@@ -76,6 +76,10 @@ class CheckReviewRun(unittest.TestCase):
     def test_valid_run_passes(self):
         self.assertEqual(self.run_.write(), [])
 
+    def test_ask_author_kind_is_accepted(self):
+        self.run_.results["style-reviewer"]["findings"][0]["kind"] = "ask_author"
+        self.assertEqual(self.run_.write(), [])
+
     def test_missing_reviewer_result_fails(self):
         self.run_.write()
         (self.run_.dir / "evidence-reviewer.json").unlink()

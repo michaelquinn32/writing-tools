@@ -53,6 +53,23 @@ and [edit-fidelity checks](https://github.com/bdouble/anti-slop/blob/9673a17dd35
   sentence that changes a claim is not an acceptable style fix. Never invent a
   measurement to replace vague prose; request evidence or retain the uncertainty.
 
+Adapted from [addyosmani/clarity](https://github.com/addyosmani/clarity/blob/e27ceeff60368cf6966b4ea00a5b9b36418ee9a0/references/edit.md)
+(MIT, `references/edit.md` and `references/review.md`):
+
+- **Flatten test** (`requirements-reviewer`, `style-reviewer`): restate a punchy or
+  formulaic sentence without its cadence. If nothing specific survives, the rhythm
+  was doing a missing argument's work; flag it as a defect or `ask_author`, not as a
+  mere phrasing tic.
+- **Relation test** (`requirements-reviewer`): restate an implied logical jump between
+  adjacent sentences using `because`, `although`, `when`, `if`, `which` or `so`. If
+  doing so forces you to invent a relation the draft did not supply, flag the missing
+  link.
+- **Specific-looking vagueness** (`evidence-reviewer`, `style-reviewer`): watch for
+  passages with the grammar of an example and the content of an abstraction (for
+  instance, "a package once caused a security problem"). Return `kind: "ask_author"`
+  with the exact missing detail in `author_decision` and a cut or plain fallback in
+  `proposed_action`; never fabricate the missing example.
+
 [better-text's clutter tables](https://github.com/RobLincolne/claude-better-text-skill/blob/22f131ee803d33f8c2d345ee19d923092ccc09de/better-text/references/clutter.md)
 and [FeedHive's pattern catalog](https://github.com/FeedHive/ai-slop-detector/blob/95d550706040191b0e75f1d89296a648bacb126e/README.md)
 are optional diagnostic references for a specific passage, not additional mandatory

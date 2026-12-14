@@ -14,10 +14,11 @@ Change the tooling here, then update the submodule pointer in each consumer.
 | `reviewers/` | The single review procedure: three read-only reviewer briefs, their result contract, the Deslop assignments and `dispatch.md`. |
 | `opencode/shared.json` | The OpenCode registration for the reviewers, `/review-writing` and the voice guide. |
 | `styles/Blog/`, `styles/config/vocabularies/Blog/` | The custom Vale style and the shared spelling accept-list. |
-| `scripts/vale-sync` | Downloads the pinned Vale packages and copies the shared style and vocabulary into the consumer. |
-| `scripts/opencode-sync` | Writes `opencode/shared.json` into the consumer's `opencode.jsonc`; `--check` reports drift. |
 | `scripts/check_review_run.py` | Checks that a review run directory is complete and consistent. Standard library only. |
-| `.claude-plugin/`, `skills/`, `agents/` | The Claude Code plugin `writing` and its local marketplace. |
+| `scripts/bluepencil.py` | Deterministic post-edit fact-preservation diff (`compare OLD NEW --context BRIEF`), voice profile and scan; vendored from `danjdewhurst/blue-pencil` (MIT, pinned commit `b359bac`). Standard library only. |
+| `scripts/opencode-sync` | Writes `opencode/shared.json` into the consumer's `opencode.jsonc`; `--check` reports drift. |
+| `scripts/vale-sync` | Downloads the pinned Vale packages and copies the shared style and vocabulary into the consumer. |
+| `.claude-plugin/`, `skills/`, `agents/` | The Claude Code plugin `writing` (`/writing:interview-draft`, `/writing:review-writing`) and its local marketplace. |
 | `scripts/writing_stats.py` | Sentence, paragraph, structure and vocabulary distributions, prompts for flat or repetitive stretches, and an optional baseline comparison with published posts. Standard library only. |
 | `tests/` | `python3 -m unittest discover -s tests` |
 
@@ -44,9 +45,10 @@ mise run opencode-sync          # runs writing-tools/scripts/opencode-sync
 
 This repository is also a Claude Code plugin, `writing`, and its own one-plugin
 marketplace, `writing-tools` (see `.claude-plugin/`). The plugin provides the
-`/writing:review-writing` skill and the agents `writing:requirements-reviewer`,
-`writing:evidence-reviewer` and `writing:style-reviewer`. The skill and agents read
-the same briefs and `dispatch.md` as OpenCode; nothing is copied.
+`/writing:interview-draft` and `/writing:review-writing` skills and the agents
+`writing:requirements-reviewer`, `writing:evidence-reviewer` and
+`writing:style-reviewer`. The review skill and agents read the same briefs and
+`dispatch.md` as OpenCode; nothing is copied.
 
 Enable it in each consumer, from the consumer's root:
 

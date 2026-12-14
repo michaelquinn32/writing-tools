@@ -105,6 +105,24 @@ label. No metric establishes voice quality or AI authorship. The custom `Blog.Av
 `Blog.AmericanSpelling` catches recurring British spellings and idioms (`labelled`,
 `judgement`, `wrong way round`) that slip into drafts.
 
+**Deterministic fact-preservation diff (`bluepencil.py compare`).** Vendored from
+[`danjdewhurst/blue-pencil`](https://github.com/danjdewhurst/blue-pencil) (MIT,
+commit `b359bac165cbfb26d3a76c5717824956477a4f62`; see `scripts/LICENSE.blue-pencil`),
+offline and standard-library only. Run it after any substantive agent rewrite to
+check whether numbers, units, dates, proper names, quotations, code spans or
+Markdown links disappeared or were invented:
+
+```bash
+python3 writing-tools/scripts/bluepencil.py compare before.md after.md
+python3 writing-tools/scripts/bluepencil.py compare before.md after.md --context notes.md --json
+python3 writing-tools/scripts/bluepencil.py compare before.md after.md --fail-on missing
+```
+
+Pass `--context <file>` when the revision drew authorized new facts from a brief
+or research note. Treat every reported drop or addition as a prompt to inspect the
+diff; the script reports drift and does not decide whether an intentional cut was
+right.
+
 **Commercial API (optional, pre-publish only).** No install; an HTTP call with an API key in an
 env var (e.g. GPTZero at `api.gptzero.me/v2/predict/text`, or Originality.ai). These are
 statistical AI-detectors with meaningful false-positive rates, so treat any score as advisory,

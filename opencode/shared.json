@@ -141,6 +141,11 @@
     }
   },
   "commands": {
+    "interview-draft": {
+      "description": "Interview the author before outlining or drafting an authored piece, build the spine from their own language, mark [TK] gaps and print a provenance note.",
+      "template": "{file:writing-tools/skills/interview-draft/SKILL.md}",
+      "subagent": false
+    },
     "review-writing": {
       "description": "Review a draft on request with the three read-only reviewers, validate findings and save a report. Does not edit the draft.",
       "template": "{file:writing-tools/reviewers/dispatch.md}",

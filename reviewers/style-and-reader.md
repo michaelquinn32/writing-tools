@@ -55,7 +55,10 @@ Context separation is a review practice, not a claim of perfect isolation.
    wording into neutral report language, or add disclaimers as a stylistic reflex.
 4. Separate a rule violation from an editorial preference. A reader-comprehension
    concern can cite the project's audience requirement without a rule for that exact
-   phrase. A claim about what real readers understand remains a hypothesis.
+   phrase. A claim about what real readers understand remains a hypothesis. When a
+   passage shows specific-looking vagueness or needs a fact, example or judgment
+   only the author can supply, return `kind: "ask_author"` with the exact question
+   in `author_decision` and a cut or plain fallback in `proposed_action`.
 5. Use lint and readability output as prompts to inspect the passage, not automatic
    verdicts. Preserve proper names and intentional openings such as "But" when
    the house guide supports them. Sentence length follows the thought; there is no
